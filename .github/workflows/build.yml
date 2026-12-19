@@ -1,0 +1,73 @@
+name: Build PvZ StableDecompile
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "master", "main" ]
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Create dummy game folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "Plants Vs Zombies" | Out-Null
+
+      - name: Detect configuration and Build
+        shell: pwsh
+        run: |
+          $inSec = $false
+          $configs = @()
+          foreach ($line in (Get-Content "PlantsVsZombies.sln")) {
+            if ($line -match 'GlobalSection\(SolutionConfigurationPlatforms\)') { $inSec = $true; continue }
+            if ($line -match 'EndGlobalSection') { $inSec = $false; continue }
+            if ($inSec -and $line -match '^\s*([^=|]+)\|([^=]+)\s*=') {
+              $configs += [PSCustomObject]@{
+                Config   = $matches[1].Trim()
+                Platform = $matches[2].Trim()
+              }
+            }
+          }
+
+          Write-Host "Found configurations:"
+          $configs | Format-Table
+
+          $target = $configs | Where-Object { $_.Config -match 'GOTY' -and $_.Config -match 'Release' } | Select-Object -First 1
+          if (-not $target) {
+            $target = $configs | Where-Object { $_.Config -match 'Release' } | Select-Object -First 1
+          }
+          if (-not $target) {
+            $target = $configs | Select-Object -First 1
+          }
+
+          $cfg = $target.Config
+          $plat = $target.Platform
+          Write-Host "Building: Configuration=$cfg | Platform=$plat"
+
+          msbuild PlantsVsZombies.sln /p:Configuration="$cfg" /p:Platform="$plat" /m /v:minimal
+
+      - name: Collect built files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release_output" | Out-Null
+          $exes = Get-ChildItem -Path . -Filter *.exe -Recurse | Where-Object {
+            $_.FullName -notmatch '\\tools\\|\\release_output\\'
+          }
+          foreach ($exe in $exes) {
+            Copy-Item -Path (Join-Path $exe.DirectoryName "*.exe") -Destination "release_output" -Force -ErrorAction SilentlyContinue
+            Copy-Item -Path (Join-Path $exe.DirectoryName "*.dll") -Destination "release_output" -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload compiled game
+        uses: actions/upload-artifact@v4
+        with:
+          name: PvZ-Built-EXE
+          path: release_output/
