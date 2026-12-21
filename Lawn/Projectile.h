@@ -62,6 +62,9 @@ public:
     float                   mRad;
     unsigned int            mPiercedZombies[2];
     int                     mNumPierced;
+    int                     mCaterpillarState;
+    int                     mCaterpillarBites;
+    int                     mCaterpillarTimer;
 
 public:
     Projectile();
@@ -92,6 +95,7 @@ public:
     bool                    IsZombieHitBySplash(Zombie* theZombie);
     bool                    PeaAboutToHitTorchwood();
     void                    OverrideAngle(float theAngle);
+    void                    UpdateCaterpillar();
 
 };
 
