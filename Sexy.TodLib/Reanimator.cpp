@@ -186,6 +186,8 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = { /
 	{ ReanimationType::REANIM_ZOMBATAR,								"reanim\\zombatar_zombie_head.reanim",             0 }, // @Inliothixi: 006E73B8
 #endif
 	{ ReanimationType::REANIM_FROSTGRAPE,                           "reanim\\FrostGrape.reanim",                       0 },
+    { ReanimationType::REANIM_ACACIA,                               "reanim\\Acacia.reanim",                           0 },
+	{ ReanimationType::REANIM_ACACIA_WALL,                          "reanim\\AcaciaWall.reanim",                       0 },
 };
 
 //0x471540
