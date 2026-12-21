@@ -75,6 +75,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
     { SeedType::SEED_SPIKEROCK,         nullptr, ReanimationType::REANIM_SPIKEROCK,     27, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPIKEROCK") },
     { SeedType::SEED_COBCANNON,         nullptr, ReanimationType::REANIM_COBCANNON,     16, 500,    5000,   PlantSubClass::SUBCLASS_NORMAL,     600,    _S("COB_CANNON") },
     { SeedType::SEED_IMITATER,          nullptr, ReanimationType::REANIM_IMITATER,      33, 0,      750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("IMITATER") },
+    { SeedType::SEED_FROSTGRAPE,        nullptr, ReanimationType::REANIM_FROSTGRAPE,    0,  225,    1250,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FROSTGRAPE") },
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
     { SeedType::SEED_TIMESTOPPER,       &Sexy::IMAGE_DUPLICATOR, ReanimationType::REANIM_NONE,  37, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TIME_STOPPER") },
     { SeedType::SEED_ICEBERGLETTUCE,    &Sexy::IMAGE_ICEBERG, ReanimationType::REANIM_NONE,     37, 200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("ICEBERG_LETTUCE") },
@@ -1118,6 +1119,7 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         switch (mSeedType)
         {
         case SeedType::SEED_FUMESHROOM:     mShootingCounter = 50;  break;
+        case SeedType::SEED_FROSTGRAPE:     mShootingCounter = 51;  break;
         case SeedType::SEED_PUFFSHROOM:     mShootingCounter = 29;  break;
         case SeedType::SEED_SCAREDYSHROOM:  mShootingCounter = 25;  break;
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
@@ -3974,6 +3976,17 @@ void Plant::UpdateShooting()
             Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
         }
     }
+    else if (mSeedType == SeedType::SEED_FROSTGRAPE)
+    {
+        if (mShootingCounter == 25)
+        {
+            PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 35.0f);
+        }
+        else if (mShootingCounter == 1 || mShootingCounter == 26)
+        {
+            Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+        }
+    }
     else if (mSeedType == SeedType::SEED_SPLITPEA)
     {
         Reanimation* aHeadFrontReanim = mApp->ReanimationTryToGet(mHeadReanimID);
@@ -5936,6 +5949,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     case SeedType::SEED_SNOWPEA:
         aProjectileType = ProjectileType::PROJECTILE_SNOWPEA;
         break;
+    case SeedType::SEED_FROSTGRAPE:
+        aProjectileType = ProjectileType::PROJECTILE_FROSTGRAPE;
+        break;
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -5985,7 +6001,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     }
 
     mApp->PlayFoley(FoleyType::FOLEY_THROW);
-    if (mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_WINTERMELON)
+    if (mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_WINTERMELON || mSeedType == SeedType::SEED_FROSTGRAPE)
     {
         mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
     }
@@ -6071,6 +6087,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aOriginX = mX + 45;
         aOriginY = mY + 10;
     }
+    else if (mSeedType == SeedType::SEED_FROSTGRAPE)
+    {
+        aOriginX = mX + 52;
+        aOriginY = mY + 18;
+    }
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
     {
         aOriginX = mX + 29;
@@ -6130,7 +6151,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
         aOriginY -= 5;
     }
     
-    if (mSeedType == SeedType::SEED_SNOWPEA)
+    if (mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_FROSTGRAPE)
     {
         int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, mRow, 1);
         TodParticleSystem* aParticle = mApp->AddTodParticle(aOriginX + 8, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_SNOWPEA_PUFF);
@@ -6500,7 +6521,19 @@ void Plant::Die()
             aZombie->DieWithLoot();
         }
     }
-
+    if (IsOnBoard() && mSeedType == SeedType::SEED_FROSTGRAPE && mPlantHealth <= 0)
+    {
+        mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
+        mApp->AddTodParticle(mX + 40, mY + 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICE_TRAP);
+        Zombie* aZombie = nullptr;
+        while (mBoard->IterateZombies(aZombie))
+        {
+            if (abs(aZombie->mRow - mRow) <= 1 && abs((int)aZombie->mPosX - mX) <= 120)
+            {
+                aZombie->HitIceTrap();
+            }
+        }
+    }
     mDead = true;
     RemoveEffects();
 
