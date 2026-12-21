@@ -16,28 +16,30 @@
 #include "../Sexy.TodLib/FilterEffect.h"
 
 ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
-	{ ProjectileType::PROJECTILE_PEA,           0,  20  },
-	{ ProjectileType::PROJECTILE_SNOWPEA,       0,  20  },
-	{ ProjectileType::PROJECTILE_CABBAGE,       0,  40  },
-	{ ProjectileType::PROJECTILE_MELON,         0,  80  },
-	{ ProjectileType::PROJECTILE_PUFF,          0,  20  },
-	{ ProjectileType::PROJECTILE_WINTERMELON,   0,  80  },
-	{ ProjectileType::PROJECTILE_FIREBALL,      0,  40  },
-	{ ProjectileType::PROJECTILE_STAR,          0,  20  },
-	{ ProjectileType::PROJECTILE_SPIKE,         0,  20  },
-	{ ProjectileType::PROJECTILE_BASKETBALL,    0,  75  },
-	{ ProjectileType::PROJECTILE_KERNEL,        0,  20  },
-	{ ProjectileType::PROJECTILE_COBBIG,        0,  300 },
-	{ ProjectileType::PROJECTILE_BUTTER,        0,  40  },
-	{ ProjectileType::PROJECTILE_ZOMBIE_PEA,    0,  20  },
+	{ ProjectileType::PROJECTILE_PEA,                0,  20  },
+	{ ProjectileType::PROJECTILE_SNOWPEA,            0,  20  },
+	{ ProjectileType::PROJECTILE_CABBAGE,            0,  40  },
+	{ ProjectileType::PROJECTILE_MELON,              0,  80  },
+	{ ProjectileType::PROJECTILE_PUFF,               0,  20  },
+	{ ProjectileType::PROJECTILE_WINTERMELON,        0,  80  },
+	{ ProjectileType::PROJECTILE_FIREBALL,           0,  40  },
+	{ ProjectileType::PROJECTILE_STAR,               0,  20  },
+	{ ProjectileType::PROJECTILE_SPIKE,              0,  20  },
+	{ ProjectileType::PROJECTILE_BASKETBALL,         0,  75  },
+	{ ProjectileType::PROJECTILE_KERNEL,             0,  20  },
+	{ ProjectileType::PROJECTILE_COBBIG,             0,  300 },
+	{ ProjectileType::PROJECTILE_BUTTER,             0,  40  },
+	{ ProjectileType::PROJECTILE_ZOMBIE_PEA,         0,  20  },
 #ifdef _PIERCING_CACTUS
-	{ ProjectileType::PROJECTILE_PIERCE_SPIKE,  0,  20  },
+	{ ProjectileType::PROJECTILE_PIERCE_SPIKE,       0,  20  },
 #endif
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
-	{ ProjectileType::PROJECTILE_LETTUCE,       10, 40  },
-	{ ProjectileType::PROJECTILE_BEE,			3,  20  },
+	{ ProjectileType::PROJECTILE_LETTUCE,            10, 40  },
+	{ ProjectileType::PROJECTILE_BEE,                3,  20  },
 #endif
-	{ ProjectileType::PROJECTILE_FROSTGRAPE,    0,  20  }
+	{ ProjectileType::PROJECTILE_FROSTGRAPE,         0,  20  },
+	{ ProjectileType::PROJECTILE_ACACIA_POLLEN,      0,  10  },
+	{ ProjectileType::PROJECTILE_ACACIA_CATERPILLAR, 0,  60  }
 };
 
 Projectile::Projectile()
@@ -96,6 +98,9 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mFilterEffect = FilterEffect::FILTER_EFFECT_NONE;
 	memset(mPiercedZombies, 0, sizeof(mPiercedZombies));
 	mNumPierced = 0;
+	mCaterpillarState = 0;
+	mCaterpillarBites = 0;
+	mCaterpillarTimer = 0;
 
 	if (mProjectileType == ProjectileType::PROJECTILE_CABBAGE || mProjectileType == ProjectileType::PROJECTILE_BUTTER)
 	{
@@ -230,7 +235,16 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 		mAnimTicksPerFrame = 12;
 	}
 #endif
-
+	else if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN)
+	{
+		mWidth = 46;
+		mHeight = 46;
+	}
+	else if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_CATERPILLAR)
+	{
+		mWidth = 68;
+		mHeight = 56;
+	}
 	mAnimCounter = 0;
 	mX = (int)mPosX;
 	mY = (int)mPosY;
@@ -508,6 +522,7 @@ bool Projectile::CantHitHighGround()
 		mProjectileType == ProjectileType::PROJECTILE_PEA ||
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FROSTGRAPE ||
+		mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN ||
 		mProjectileType == ProjectileType::PROJECTILE_STAR ||
 		mProjectileType == ProjectileType::PROJECTILE_PUFF ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL
@@ -522,6 +537,7 @@ void Projectile::CheckForHighGround()
 	if (mProjectileType == ProjectileType::PROJECTILE_PEA ||
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FROSTGRAPE ||
+		mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN ||
 		mProjectileType == ProjectileType::PROJECTILE_FIREBALL ||
 		mProjectileType == ProjectileType::PROJECTILE_SPIKE ||
 #ifdef _PIERCING_CACTUS
@@ -1016,6 +1032,10 @@ void Projectile::UpdateNormalMotion()
 		mVelY *= 0.97f;
 		mShadowY += mVelY;
 	}
+	else if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN)
+	{
+		mPosX += 2.2f;
+	}
 	else
 	{
 		mPosX += 3.33f;
@@ -1212,6 +1232,20 @@ void Projectile::DoImpact(Zombie* theZombie)
 				}
 			}
 		}
+		if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN)
+		{
+			theZombie->ApplyPollenPoison(450);
+			Zombie* aNearby = nullptr;
+			while (mBoard->IterateZombies(aNearby))
+			{
+				if (aNearby != theZombie && aNearby->mRow == mRow &&
+					aNearby->EffectedByDamage((unsigned int)mDamageRangeFlags) &&
+					abs((int)aNearby->mPosX - (int)mPosX) <= 55)
+				{
+					aNearby->ApplyPollenPoison(350);
+				}
+			}
+		}
 	}
 
 	float aLastPosX = mPosX - mVelX;
@@ -1271,7 +1305,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	{
 		aEffect = ParticleEffect::PARTICLE_STAR_SPLAT;
 	}
-	else if (mProjectileType == ProjectileType::PROJECTILE_PUFF)
+	else if (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN)
 	{
 		aSplatPosX -= 20.0f;
 		aEffect = ParticleEffect::PARTICLE_PUFF_SPLAT;
@@ -1411,10 +1445,17 @@ void Projectile::Update()
 	if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard())
 		return;
 
+	if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_CATERPILLAR)
+	{
+		UpdateCaterpillar();
+		return;
+	}
+
 	int aTime = 20;
 	if (mProjectileType == ProjectileType::PROJECTILE_PEA || 
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FROSTGRAPE ||
+		mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN ||
 		mProjectileType == ProjectileType::PROJECTILE_CABBAGE || 
 		mProjectileType == ProjectileType::PROJECTILE_MELON || 
 		mProjectileType == ProjectileType::PROJECTILE_WINTERMELON || 
@@ -1491,9 +1532,36 @@ void Projectile::Draw(Graphics* g)
 	{
 		aImage = IMAGE_PROJECTILESNOWPEA;
 	}
-    else if (mProjectileType == ProjectileType::PROJECTILE_FROSTGRAPE)
+	else if (mProjectileType == ProjectileType::PROJECTILE_FROSTGRAPE)
 	{
 		aImage = IMAGE_PROJECTILE_FROSTGRAPE;
+	}
+	else if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN)
+	{
+		aImage = IMAGE_PROJECTILE_ACACIA_POLLEN;
+		aScaleX = aScaleY = TodAnimateCurveFloat(0, 20, mProjectileAge, 0.55f, 1.0f, TodCurves::CURVE_LINEAR);
+	}
+	else if (mProjectileType == ProjectileType::PROJECTILE_ACACIA_CATERPILLAR)
+	{
+		if (mCaterpillarState == 0)
+		{
+			aImage = ((mProjectileAge / 14) % 2 == 0) ? IMAGE_ACACIA_CATERPILLAR_WALK1 : IMAGE_ACACIA_CATERPILLAR_WALK2;
+		}
+		else if (mCaterpillarState == 1)
+		{
+			aImage = IMAGE_ACACIA_CATERPILLAR_BITE;
+		}
+		else if (mCaterpillarState == 2)
+		{
+			aImage = (mCaterpillarTimer > 35) ? IMAGE_ACACIA_CATERPILLAR_FAT : IMAGE_ACACIA_CATERPILLAR_EXPLODE;
+			float aPulse = 1.0f + 0.08f * sin(mProjectileAge * 0.45f);
+			aScaleX = aScaleY = aPulse;
+		}
+		else
+		{
+			aImage = IMAGE_ACACIA_ACID_SPLAT;
+			aScaleX = aScaleY = TodAnimateCurveFloat(35, 0, mCaterpillarTimer, 0.7f, 1.35f, TodCurves::CURVE_EASE_OUT);
+		}
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL)
 	{
@@ -1674,7 +1742,7 @@ void Projectile::DrawShadow(Graphics* g)
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
 		aOffsetX += 3.0f;
 		break;
-    case ProjectileType::PROJECTILE_FROSTGRAPE:
+	case ProjectileType::PROJECTILE_FROSTGRAPE:
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aOffsetX += -1.0f;
 		aScaleX = aScaleY = 1.3f;
@@ -1701,8 +1769,17 @@ void Projectile::DrawShadow(Graphics* g)
 		break;
 
 	case ProjectileType::PROJECTILE_PUFF:
+	case ProjectileType::PROJECTILE_ACACIA_POLLEN:
 		return;
-		
+
+	case ProjectileType::PROJECTILE_ACACIA_CATERPILLAR:
+		if (mCaterpillarState == 3)
+			return;
+		aOffsetX += 10.0f;
+		aOffsetY += 12.0f;
+		aScaleX = aScaleY = 1.4f;
+		break;
+
 	case ProjectileType::PROJECTILE_COBBIG:
 		aScaleX = aScaleY = 1.0f;
 		aStretch = 3.0f;
@@ -1773,6 +1850,7 @@ Rect Projectile::GetProjectileRect()
 	if (mProjectileType == ProjectileType::PROJECTILE_PEA || 
 		mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
 		mProjectileType == ProjectileType::PROJECTILE_FROSTGRAPE ||
+		mProjectileType == ProjectileType::PROJECTILE_ACACIA_POLLEN ||
 		mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA 
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
 		|| mProjectileType == ProjectileType::PROJECTILE_BEE
@@ -1868,4 +1946,86 @@ void Projectile::OverrideAngle(float theAngle)
 	}
 
 	mRotation += theAngle;
+}
+
+void Projectile::UpdateCaterpillar()
+{
+	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, mRow, 5);
+
+	if (mCaterpillarState == 0)
+	{
+		float aOldY = mBoard->GetPosYBasedOnRow(mPosX, mRow);
+		mPosX += 1.15f;
+		float aSlope = mBoard->GetPosYBasedOnRow(mPosX, mRow) - aOldY;
+		mPosY += aSlope;
+		mShadowY += aSlope;
+		mX = (int)mPosX;
+		mY = (int)mPosY;
+
+		if (mPosX > WIDE_BOARD_WIDTH)
+		{
+			Die();
+			return;
+		}
+
+		Zombie* aZombie = FindCollisionTarget();
+		if (aZombie)
+		{
+			mCaterpillarState = 1;
+			mCaterpillarTimer = 28;
+			mCaterpillarBites++;
+			aZombie->TakeDamage(120, 0U);
+			mApp->PlayFoley(FoleyType::FOLEY_BIGCHOMP);
+		}
+	}
+	else if (mCaterpillarState == 1)
+	{
+		mCaterpillarTimer--;
+		if (mCaterpillarTimer <= 0)
+		{
+			if (mCaterpillarBites >= 2)
+			{
+				mCaterpillarState = 2;
+				mCaterpillarTimer = 70;
+				mApp->PlaySample(Sexy::SOUND_BALLOONINFLATE);
+			}
+			else
+			{
+				mCaterpillarState = 0;
+			}
+		}
+	}
+	else if (mCaterpillarState == 2)
+	{
+		mCaterpillarTimer--;
+		if (mCaterpillarTimer <= 0)
+		{
+			mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
+			mApp->PlayFoley(FoleyType::FOLEY_JUICY);
+			mBoard->ShakeBoard(3, -3);
+
+			Zombie* aZombie = nullptr;
+			while (mBoard->IterateZombies(aZombie))
+			{
+				if (!aZombie->IsDeadOrDying() && !aZombie->mMindControlled &&
+					abs(aZombie->mRow - mRow) <= 1 &&
+					abs((int)aZombie->mPosX - (int)mPosX) <= 130)
+				{
+					aZombie->TakeDamage(400, 0U);
+					aZombie->ApplyPollenPoison(500);
+				}
+			}
+
+			mCaterpillarState = 3;
+			mCaterpillarTimer = 35;
+		}
+	}
+	else
+	{
+		mCaterpillarTimer--;
+		if (mCaterpillarTimer <= 0)
+		{
+			Die();
+		}
+	}
 }
