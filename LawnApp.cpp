@@ -3597,6 +3597,10 @@ int LawnApp::GetSeedsAvailable()
 //0x453B20
 bool LawnApp::HasSeedType(SeedType theSeedType)
 {
+	if (theSeedType == SeedType::SEED_FROSTGRAPE)
+	{
+		return true;
+	}
 	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
 		return false;
 
