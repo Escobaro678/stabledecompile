@@ -76,6 +76,8 @@ enum PlantState
     STATE_MARIGOLD_ENDING,
     STATE_FLOWERPOT_INVULNERABLE,
     STATE_LILYPAD_INVULNERABLE,
+    STATE_ACACIA_ANGRY,
+    STATE_ACACIA_COCOON,
 #ifdef _DS_MINIGAMES
     STATE_HEAT_WAVE_EXHAUSTED,
     STATE_HEAT_WAVE_EXHAUSTED_2,
@@ -205,6 +207,7 @@ public:
     ReanimationID           mSpecialReanimID;
     int                     mLastStandFlagPlaced;
     float                   mRad;
+    bool                    mAcaciaWallSpawned;
 
 public:
     Plant();
@@ -315,6 +318,8 @@ public:
     void                    UpdatePowered();
     void                    DrawPumkin(Graphics* g, DrawVariation theDrawVariation, unsigned int theDrawBitVariation);
     void                    ApplyBurn();
+    void                    UpdateAcacia();
+    void                    UpdateAcaciaWall();
 };
 
 float                       PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow, bool neverFloat = false);
