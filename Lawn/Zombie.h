@@ -186,6 +186,7 @@ public:
     ReanimationID                   mZombatarAccessoryID;
     ReanimationID                   mZombatarHatID;
     ReanimationID                   mZombatarHatLineID;
+    int                             mPollenPoisonCounter;
 
 public:
     Zombie();
@@ -431,6 +432,8 @@ public:
     void                            DropJackInTheBox();
     void                            DropDiggerAxe();
     void                            DropAllParticles(bool hasBody = false);
+    void                            ApplyPollenPoison(int theDuration);
+    void                            UpdatePollenPoison();
 };
 
 class ZombieDefinition
