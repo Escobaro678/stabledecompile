@@ -116,6 +116,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
     mShieldRecoilCounter = 0;
     mHelmetRecoilCounter = 0;
     mChilledCounter = 0;
+    mPollenPoisonCounter = 0;
     mIceTrapCounter = 0;
     mButteredCounter = 0;
     mMindControlled = false;
@@ -5414,6 +5415,8 @@ void Zombie::UpdatePlaying()
             }
         }
     }
+
+    UpdatePollenPoison();
 }
 
 //0x52B560
@@ -13110,4 +13113,37 @@ void Zombie::DropAllParticles(bool hasBody)
     DropBalloonPropeller();
     DropPogoGlasses();
     if (hasBody)    DropHead(0u);
+} void Zombie::ApplyPollenPoison(int theDuration)
+{
+    if (IsDeadOrDying())
+        return;
+    mPollenPoisonCounter = max(mPollenPoisonCounter, theDuration);
+}
+
+void Zombie::UpdatePollenPoison()
+{
+    if (mPollenPoisonCounter <= 0)
+        return;
+
+    mPollenPoisonCounter--;
+    if (IsDeadOrDying())
+    {
+        mPollenPoisonCounter = 0;
+        return;
+    }
+
+    // Лёгкое замедление при ходьбе (~25%)
+    if (!mIsEating && !IsImmobilizied() && mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
+    {
+        mPosX += IsWalkingBackwards() ? -0.12f : 0.12f;
+    }
+
+    // Постепенный маленький урон ядом каждые 0.5 сек (пробивает щит, без мигания)
+    if (mPollenPoisonCounter % 50 == 0)
+    {
+        unsigned int aFlags = 0U;
+        SetBit(aFlags, (int)DamageFlags::DAMAGE_BYPASSES_SHIELD, true);
+        SetBit(aFlags, (int)DamageFlags::DAMAGE_DOESNT_CAUSE_FLASH, true);
+        TakeDamage(5, aFlags);
+    }
 }
