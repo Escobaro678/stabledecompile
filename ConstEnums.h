@@ -863,6 +863,7 @@ enum ProjectileType
     PROJECTILE_LETTUCE,
     PROJECTILE_BEE,
 #endif
+    PROJECTILE_FROSTGRAPE,
     NUM_PROJECTILES
 };
 enum ReanimationType : unsigned int {
@@ -1025,6 +1026,7 @@ enum ReanimationType : unsigned int {
 #ifdef _HAS_ZOMBATAR
     REANIM_ZOMBATAR,
 #endif
+    REANIM_FROSTGRAPE,
     NUM_REANIMS
 };
 enum ReanimLoopType
@@ -1149,6 +1151,7 @@ enum SeedType
     SEED_SPIKEROCK,
     SEED_COBCANNON,
     SEED_IMITATER,
+    SEED_FROSTGRAPE,
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS /* Bloom and Doom Accurate Plant IDs (via Cheat Engine)*/
     SEED_TIMESTOPPER,
     SEED_ICEBERGLETTUCE,
