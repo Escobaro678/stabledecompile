@@ -90,9 +90,8 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
     { SeedType::SEED_EXPLODE_O_NUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_O_NUT") },
     { SeedType::SEED_GIANT_WALLNUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  400,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
     { SeedType::SEED_SPROUT,            nullptr, ReanimationType::REANIM_ZENGARDEN_SPROUT,  33, 0,  3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
-    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") }
     { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
-    { SeedType::SEED_ACACIA_WALL,       nullptr, ReanimationType::REANIM_ACACIA_WALL,   2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ACACIA_WALL") },
+    { SeedType::SEED_ACACIA_WALL,       nullptr, ReanimationType::REANIM_ACACIA_WALL,   2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ACACIA_WALL") }
 };
 
 //0x401B20
@@ -679,6 +678,14 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
         break;
     }
 #endif
+    case SeedType::SEED_ACACIA:
+        mPlantHealth = 600;
+        mAcaciaWallSpawned = false;
+        break;
+    case SeedType::SEED_ACACIA_WALL:
+        mPlantHealth = 1500;
+        mStateCountdown = 2500;
+        break;
     case SeedType::SEED_SUNFLOWER:
     {
         if (mApp->IsIZombieLevel())
@@ -4338,14 +4345,6 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
     case SeedType::SEED_THREEPEATER:
-    case SeedType::SEED_ACACIA:
-        mPlantHealth = 600;
-        mAcaciaWallSpawned = false;
-        break;
-    case SeedType::SEED_ACACIA_WALL:
-        mPlantHealth = 1500;
-        mStateCountdown = 2500;
-        break;
     case SeedType::SEED_SUNFLOWER:
     case SeedType::SEED_MARIGOLD:
     case SeedType::SEED_CABBAGEPULT:
