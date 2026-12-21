@@ -28,7 +28,6 @@ ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
 	{ ProjectileType::PROJECTILE_BASKETBALL,    0,  75  },
 	{ ProjectileType::PROJECTILE_KERNEL,        0,  20  },
 	{ ProjectileType::PROJECTILE_COBBIG,        0,  300 },
-    { ProjectileType::PROJECTILE_FROSTGRAPE,    0,  20  },
 	{ ProjectileType::PROJECTILE_BUTTER,        0,  40  },
 	{ ProjectileType::PROJECTILE_ZOMBIE_PEA,    0,  20  },
 #ifdef _PIERCING_CACTUS
@@ -36,8 +35,9 @@ ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
 #endif
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
 	{ ProjectileType::PROJECTILE_LETTUCE,       10, 40  },
-	{ ProjectileType::PROJECTILE_BEE,			3,  20  }
+	{ ProjectileType::PROJECTILE_BEE,			3,  20  },
 #endif
+	{ ProjectileType::PROJECTILE_FROSTGRAPE,    0,  20  }
 };
 
 Projectile::Projectile()
