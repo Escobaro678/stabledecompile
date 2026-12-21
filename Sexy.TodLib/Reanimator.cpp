@@ -24,7 +24,6 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = { /
 	{ ReanimationType::REANIM_SODROLL,                              "reanim\\SodRoll.reanim",                          0 },
 	{ ReanimationType::REANIM_FINAL_WAVE,                           "reanim\\FinalWave.reanim",                        1 },
 	{ ReanimationType::REANIM_PEASHOOTER,                           "reanim\\PeaShooterSingle.reanim",                 0 },
-    { ReanimationType::REANIM_FROSTGRAPE,                           "reanim\\FrostGrape.reanim",                       0 },
 	{ ReanimationType::REANIM_WALLNUT,                              "reanim\\Wallnut.reanim",                          0 },
 	{ ReanimationType::REANIM_LILYPAD,                              "reanim\\Lilypad.reanim",                          0 },
 	{ ReanimationType::REANIM_SUNFLOWER,                            "reanim\\SunFlower.reanim",                        0 },
@@ -186,6 +185,7 @@ ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS] = { /
 #ifdef _HAS_ZOMBATAR
 	{ ReanimationType::REANIM_ZOMBATAR,								"reanim\\zombatar_zombie_head.reanim",             0 }, // @Inliothixi: 006E73B8
 #endif
+	{ ReanimationType::REANIM_FROSTGRAPE,                           "reanim\\FrostGrape.reanim",                       0 },
 };
 
 //0x471540
