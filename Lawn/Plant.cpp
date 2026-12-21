@@ -76,6 +76,7 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
     { SeedType::SEED_COBCANNON,         nullptr, ReanimationType::REANIM_COBCANNON,     16, 500,    5000,   PlantSubClass::SUBCLASS_NORMAL,     600,    _S("COB_CANNON") },
     { SeedType::SEED_IMITATER,          nullptr, ReanimationType::REANIM_IMITATER,      33, 0,      750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("IMITATER") },
     { SeedType::SEED_FROSTGRAPE,        nullptr, ReanimationType::REANIM_FROSTGRAPE,    0,  225,    1250,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FROSTGRAPE") },
+    { SeedType::SEED_ACACIA,            nullptr, ReanimationType::REANIM_ACACIA,        0,  200,    3000,   PlantSubClass::SUBCLASS_SHOOTER,    400,    _S("ACACIA") },
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
     { SeedType::SEED_TIMESTOPPER,       &Sexy::IMAGE_DUPLICATOR, ReanimationType::REANIM_NONE,  37, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TIME_STOPPER") },
     { SeedType::SEED_ICEBERGLETTUCE,    &Sexy::IMAGE_ICEBERG, ReanimationType::REANIM_NONE,     37, 200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("ICEBERG_LETTUCE") },
@@ -90,6 +91,8 @@ PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
     { SeedType::SEED_GIANT_WALLNUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  400,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
     { SeedType::SEED_SPROUT,            nullptr, ReanimationType::REANIM_ZENGARDEN_SPROUT,  33, 0,  3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
     { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") }
+    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
+    { SeedType::SEED_ACACIA_WALL,       nullptr, ReanimationType::REANIM_ACACIA_WALL,   2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ACACIA_WALL") },
 };
 
 //0x401B20
@@ -155,6 +158,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPoweredCounter = -1;
     mSpecialReanimID = ReanimationID::REANIMATIONID_NULL;
     mRad = 0.0f;
+    mAcaciaWallSpawned = false;
 
     if (IsOnBoard())
         mLastStandFlagPlaced = mBoard->mChallenge->mSurvivalStage;
@@ -1042,6 +1046,16 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
     Zombie* aZombie = FindTargetZombie(theRow, thePlantWeapon);
     if (aZombie == nullptr)
         return false;
+if (mSeedType == SeedType::SEED_ACACIA)
+    {
+        if (mState == PlantState::STATE_ACACIA_COCOON)
+            return false;
+        if (mState == PlantState::STATE_ACACIA_ANGRY)
+        {
+            Fire(aZombie, theRow, thePlantWeapon);
+            return true;
+        }
+    }
 
     EndBlink();
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
@@ -1120,6 +1134,7 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         {
         case SeedType::SEED_FUMESHROOM:     mShootingCounter = 50;  break;
         case SeedType::SEED_FROSTGRAPE:     mShootingCounter = 51;  break;
+        case SeedType::SEED_ACACIA:         mShootingCounter = 25;  break;
         case SeedType::SEED_PUFFSHROOM:     mShootingCounter = 29;  break;
         case SeedType::SEED_SCAREDYSHROOM:  mShootingCounter = 25;  break;
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
@@ -3180,6 +3195,8 @@ void Plant::UpdateAbilities()
     else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)    UpdateSpikeweed();
     else if (mSeedType == SeedType::SEED_TANGLEKELP)                                            UpdateTanglekelp();
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)                                         UpdateScaredyShroom();
+    else if (mSeedType == SeedType::SEED_ACACIA)                                                UpdateAcacia();
+    else if (mSeedType == SeedType::SEED_ACACIA_WALL)                                           UpdateAcaciaWall();
 #ifdef _HAS_BLOOM_AND_DOOM_CONTENTS
     else if (mSeedType == SeedType::SEED_YAMPOLINE)                                             UpdateYampoline();
 #endif
@@ -3730,7 +3747,7 @@ void Plant::DoBlink()
 
     if (mState == PlantState::STATE_CACTUS_RISING || mState == PlantState::STATE_CACTUS_HIGH || mState == PlantState::STATE_CACTUS_LOWERING ||
         mState == PlantState::STATE_MAGNETSHROOM_SUCKING || mState == PlantState::STATE_MAGNETSHROOM_CHARGING || mState == PlantState::STATE_SCAREDYSHROOM_LOWERING ||
-        mState == PlantState::STATE_SCAREDYSHROOM_SCARED)
+        mState == PlantState::STATE_SCAREDYSHROOM_SCARED || mState == PlantState::STATE_ACACIA_ANGRY || mState == PlantState::STATE_ACACIA_COCOON)
         return;
 
     EndBlink();
@@ -4321,6 +4338,14 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
     case SeedType::SEED_LEFTPEATER:
     case SeedType::SEED_SNOWPEA:
     case SeedType::SEED_THREEPEATER:
+    case SeedType::SEED_ACACIA:
+        mPlantHealth = 600;
+        mAcaciaWallSpawned = false;
+        break;
+    case SeedType::SEED_ACACIA_WALL:
+        mPlantHealth = 1500;
+        mStateCountdown = 2500;
+        break;
     case SeedType::SEED_SUNFLOWER:
     case SeedType::SEED_MARIGOLD:
     case SeedType::SEED_CABBAGEPULT:
@@ -5952,6 +5977,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     case SeedType::SEED_FROSTGRAPE:
         aProjectileType = ProjectileType::PROJECTILE_FROSTGRAPE;
         break;
+    case SeedType::SEED_ACACIA:
+        aProjectileType = ProjectileType::PROJECTILE_ACACIA_POLLEN;
+        break;
     case SeedType::SEED_PUFFSHROOM:
     case SeedType::SEED_SCAREDYSHROOM:
     case SeedType::SEED_SEASHROOM:
@@ -6005,7 +6033,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     {
         mApp->PlayFoley(FoleyType::FOLEY_SNOW_PEA_SPARKLES);
     }
-    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_SEASHROOM)
+    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SCAREDYSHROOM || mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_ACACIA)
     {
         mApp->PlayFoley(FoleyType::FOLEY_PUFF);
     }
@@ -6091,6 +6119,12 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     {
         aOriginX = mX + 52;
         aOriginY = mY + 18;
+    }
+    else if (mSeedType == SeedType::SEED_ACACIA)
+    {
+        aOriginX = mX + 46;
+        aOriginY = mY + 14;
+        mLaunchCounter = RandRangeInt(300, 500);
     }
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
     {
@@ -6509,6 +6543,18 @@ int Plant::DistanceToClosestZombie()
 //0x4679B0
 void Plant::Die()
 {
+    if (IsOnBoard() && mSeedType == SeedType::SEED_ACACIA && mState != PlantState::STATE_ACACIA_COCOON && mPlantHealth <= 0)
+    {
+        EndBlink();
+        mState = PlantState::STATE_ACACIA_COCOON;
+        mStateCountdown = 200;
+        mPlantHealth = 2000;
+        mPlantMaxHealth = 2000;
+        mShootingCounter = 0;
+        PlayBodyReanim("anim_cocoon", ReanimLoopType::REANIM_LOOP, 10, 8.0f);
+        mApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
+        return;
+    }
     if (IsOnBoard() && !mApp->GetDialog(DIALOG_ALMANAC) && mApp->ChallengeHasScores(mApp->mGameMode) && mApp->IsIZombieLevel()) {
         mBoard->mChallenge->mChallengePoints += GetCost(mSeedType, mImitaterType);
     }
@@ -6853,6 +6899,10 @@ bool Plant::PreloadPlantResources(SeedType theSeedType)
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CHARRED, true);
         
     }
+    else if (theSeedType == SeedType::SEED_ACACIA)
+    {
+        ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ACACIA_WALL, true);
+    }
     else if (theSeedType == SeedType::SEED_JALAPENO)
     {
         if (&gReanimatorDefArray[(int)ReanimationType::REANIM_JALAPENO_FIRE].mTracks.tracks == nullptr)
@@ -6886,6 +6936,13 @@ void Plant::PlayIdleAnim(float theRate)
     if (aBodyReanim)
     {
         const char* aTrackAnim = "anim_idle";
+    if (mSeedType == SeedType::SEED_ACACIA)
+        {
+            if (mState == PlantState::STATE_ACACIA_ANGRY)
+                aTrackAnim = "anim_angry";
+            else if (mState == PlantState::STATE_ACACIA_COCOON)
+                aTrackAnim = "anim_cocoon";
+        }
 
 #ifdef _DS_MINIGAMES
         if (mSeedType == SeedType::SEED_PEASHOOTER && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_HEAT_WAVE) {
@@ -6969,4 +7026,86 @@ void Plant::ApplyBurn()
     mApp->RemoveReanimation(mSleepingReanimID);
 
     UpdateReanimColor();
+}
+
+void Plant::UpdateAcacia()
+{
+    if (mState == PlantState::STATE_ACACIA_COCOON)
+    {
+        mLaunchCounter = mLaunchRate;
+        if (mStateCountdown <= 0)
+        {
+            Projectile* aCaterpillar = mBoard->AddProjectile(mX + 10, mY + 25, mRenderOrder + 1, mRow, ProjectileType::PROJECTILE_ACACIA_CATERPILLAR);
+            aCaterpillar->mDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+            mApp->PlayFoley(FoleyType::FOLEY_FLOOP);
+            mApp->AddTodParticle(mX + 40, mY + 40, mRenderOrder + 2, ParticleEffect::PARTICLE_PLANTING);
+            Die();
+        }
+        return;
+    }
+
+    if (!mAcaciaWallSpawned && mPlantHealth <= mPlantMaxHealth / 2)
+    {
+        mAcaciaWallSpawned = true;
+        mState = PlantState::STATE_ACACIA_ANGRY;
+        EndBlink();
+        PlayBodyReanim("anim_angry", ReanimLoopType::REANIM_LOOP, 10, 14.0f);
+        mApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
+        mBoard->ShakeBoard(2, 2);
+
+        int aNumRows = mBoard->StageHas6Rows() ? 6 : 5;
+        for (int aRow = 0; aRow < aNumRows; aRow++)
+        {
+            if (aRow == mRow)
+                continue;
+            if (mBoard->GetTopPlantAt(mPlantCol, aRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) != nullptr)
+                continue;
+            if (mBoard->GetGraveStoneAt(mPlantCol, aRow) != nullptr)
+                continue;
+
+            mBoard->AddPlant(mPlantCol, aRow, SeedType::SEED_ACACIA_WALL, SeedType::SEED_NONE);
+            int aWallX = mBoard->GridToPixelX(mPlantCol, aRow);
+            int aWallY = mBoard->GridToPixelY(mPlantCol, aRow);
+            mApp->AddTodParticle(aWallX + 40, aWallY + 50, mRenderOrder + 2, ParticleEffect::PARTICLE_PLANTING);
+        }
+    }
+}
+
+void Plant::UpdateAcaciaWall()
+{
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+    if (aBodyReanim)
+    {
+        if (mPlantHealth < mPlantMaxHealth / 3)
+            aBodyReanim->SetImageOverride("wall_body", IMAGE_REANIM_ACACIA_WALL3);
+        else if (mPlantHealth < mPlantMaxHealth * 2 / 3)
+            aBodyReanim->SetImageOverride("wall_body", IMAGE_REANIM_ACACIA_WALL2);
+        else
+            aBodyReanim->SetImageOverride("wall_body", nullptr);
+    }
+
+    if (mStateCountdown % 50 == 0)
+    {
+        Rect aWallRect = GetPlantRect();
+        aWallRect.mX -= 10;
+        aWallRect.mWidth += 25;
+
+        Zombie* aZombie = nullptr;
+        while (mBoard->IterateZombies(aZombie))
+        {
+            if (!aZombie->IsDeadOrDying() && !aZombie->mMindControlled && aZombie->mRow == mRow)
+            {
+                Rect aZombieRect = aZombie->GetZombieRect();
+                if (GetRectOverlap(aWallRect, aZombieRect) > 0)
+                {
+                    aZombie->TakeDamage(15, 0U);
+                }
+            }
+        }
+    }
+
+    if (mStateCountdown <= 0)
+    {
+        Die();
+    }
 }
